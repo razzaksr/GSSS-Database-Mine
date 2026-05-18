@@ -1,0 +1,278 @@
+Perfect—let’s build a **plug-and-play demo script** for MongoDB that you can run directly in your classroom. This will cover **dynamic schema design, embedding vs referencing, and polymorphic data** using the **e-commerce product catalog** use case.
+
+---
+
+## 🛠️ Step 1: Create Collections
+```js
+// Products collection
+db.products.insertMany([
+  {
+    product_id: "LAP123",
+    type: "Laptop",
+    name: "Gaming Laptop",
+    brand: "XTech",
+    specs: { cpu: "Intel i7", ram: "16GB", storage: "512GB SSD" },
+    price: 1200,
+    tags: ["electronics", "gaming"]
+  },
+  {
+    product_id: "SHIRT456",
+    type: "Clothing",
+    name: "Cotton Shirt",
+    brand: "FashionCo",
+    attributes: { size: "M", color: "Blue", material: "Cotton" },
+    price: 25,
+    tags: ["fashion", "casual"]
+  },
+  {
+    product_id: "BOOK789",
+    type: "Book",
+    title: "MongoDB Basics",
+    author: "John Doe",
+    isbn: "978-1234567890",
+    price: 15,
+    tags: ["education", "database"]
+  }
+])
+```
+
+👉 This demonstrates **dynamic schema**: laptops have `specs`, shirts have `attributes`, books have `title/author/isbn`.
+
+---
+
+## 🛠️ Step 2: Embedding Example (Reviews inside product)
+```js
+db.products.updateOne(
+  { product_id: "LAP123" },
+  {
+    $set: {
+      reviews: [
+        { user: "Alice", rating: 5, comment: "Excellent performance!" },
+        { user: "Bob", rating: 4, comment: "Good value for money." }
+      ]
+    }
+  }
+)
+```
+
+👉 **Embedding** keeps reviews tightly coupled with the product.
+
+---
+
+## 🛠️ Step 3: Referencing Example (Separate reviews collection)
+```js
+db.reviews.insertMany([
+  { review_id: "REV001", product_id: "LAP123", user: "Charlie", rating: 3, comment: "Battery life could be better." },
+  { review_id: "REV002", product_id: "SHIRT456", user: "Diana", rating: 5, comment: "Very comfortable and stylish." }
+])
+```
+
+👉 **Referencing** keeps reviews in a separate collection, linked by `product_id`.
+
+---
+
+## 🛠️ Step 4: Polymorphic Data Example
+```js
+db.products.insertOne({
+  product_id: "PHONE321",
+  type: "Smartphone",
+  brand: "TechMobile",
+  specs: { screen: "6.5 inch", battery: "4000mAh" },
+  price: 600,
+  tags: ["electronics", "mobile"]
+})
+```
+
+👉 Different product types (Laptop, Shirt, Book, Smartphone) coexist in the same collection.
+
+---
+
+## 🛠️ Step 5: Queries
+
+### Find laptops with 16GB RAM
+```js
+db.products.find({ "specs.ram": "16GB" })
+```
+
+### Join products with reviews (referencing)
+```js
+db.products.aggregate([
+  {
+    $lookup: {
+      from: "reviews",
+      localField: "product_id",
+      foreignField: "product_id",
+      as: "product_reviews"
+    }
+  }
+])
+```
+
+### Find all clothing items of size M
+```js
+db.products.find({ "attributes.size": "M" })
+```
+
+---
+
+## 🎓 Teaching Flow
+1. Insert diverse products → show **dynamic schema**.  
+2. Add embedded reviews → highlight **fast reads**.  
+3. Add referenced reviews → show **scalability**.  
+4. Insert polymorphic products → demonstrate **flexibility**.  
+5. Run queries → compare performance and readability.  
+
+---
+
+
+
+
+Excellent—let’s dive into mastering $match, $group, and $lookup in MongoDB’s aggregation framework, using a real-time user behavior analytics scenario for streaming apps (think Netflix, Spotify, or Hotstar).
+
+🎬 Use Case: Streaming App Analytics
+We want to analyze:
+
+User actions (play, pause, skip, like).
+
+Group behavior (most popular shows, average watch time).
+
+Join with metadata (link user actions to show details).
+
+
+$match acts like a WHERE clause in SQL.
+$group is like GROUP BY in SQL.
+$lookup is like a JOIN in SQL.
+
+Here’s a **plug-and-play classroom demo script** for mastering `$match`, `$group`, and `$lookup` in MongoDB, tailored to the **real-time user behavior analytics for streaming apps** scenario. You can run this stepwise with your students to show how each stage builds toward actionable insights.
+
+---
+
+## 🛠️ Step 1: Insert Sample Data
+
+### User Actions
+```js
+db.user_actions.insertMany([
+  { user_id: "U001", action: "play", content_id: "MOV123", timestamp: ISODate("2026-05-06T18:30:00Z"), duration: 120 },
+  { user_id: "U002", action: "play", content_id: "MOV123", timestamp: ISODate("2026-05-06T19:00:00Z"), duration: 300 },
+  { user_id: "U003", action: "pause", content_id: "MOV456", timestamp: ISODate("2026-05-06T20:00:00Z"), duration: 0 },
+  { user_id: "U001", action: "play", content_id: "MOV456", timestamp: ISODate("2026-05-06T21:00:00Z"), duration: 200 },
+  { user_id: "U004", action: "play", content_id: "MOV789", timestamp: ISODate("2026-05-06T21:30:00Z"), duration: 150 }
+])
+```
+
+### Content Catalog
+```js
+db.content_catalog.insertMany([
+  { content_id: "MOV123", title: "Avengers: Endgame", genre: "Action", release_year: 2019 },
+  { content_id: "MOV456", title: "Frozen II", genre: "Animation", release_year: 2019 },
+  { content_id: "MOV789", title: "Inception", genre: "Sci-Fi", release_year: 2010 }
+])
+```
+
+---
+
+## 🛠️ Step 2: `$match` – Filtering
+Find all **play actions** in the last 24 hours:
+```js
+db.user_actions.aggregate([
+  {
+    $match: {
+      action: "play",
+      timestamp: { $gte: ISODate("2026-05-05T18:30:00Z") }
+    }
+  }
+])
+```
+
+---
+
+## 🛠️ Step 3: `$group` – Aggregation
+Calculate **total and average watch time per content**:
+```js
+db.user_actions.aggregate([
+  { $match: { action: "play" } },
+  {
+    $group: {
+      _id: "$content_id",
+      total_watch_time: { $sum: "$duration" },
+      avg_watch_time: { $avg: "$duration" },
+      unique_users: { $addToSet: "$user_id" }
+    }
+  }
+])
+```
+
+---
+
+## 🛠️ Step 4: `$lookup` – Joining
+Enrich analytics with **content metadata**:
+```js
+db.user_actions.aggregate([
+  { $match: { action: "play" } },
+  {
+    $group: {
+      _id: "$content_id",
+      total_watch_time: { $sum: "$duration" }
+    }
+  },
+  {
+    $lookup: {
+      from: "content_catalog",
+      localField: "_id",
+      foreignField: "content_id",
+      as: "content_info"
+    }
+  }
+])
+```
+
+---
+
+## 🛠️ Step 5: Advanced Queries
+
+### Top 3 most-watched genres today
+```js
+db.user_actions.aggregate([
+  { $match: { action: "play", timestamp: { $gte: ISODate("2026-05-05T18:30:00Z") } } },
+  {
+    $lookup: {
+      from: "content_catalog",
+      localField: "content_id",
+      foreignField: "content_id",
+      as: "content_info"
+    }
+  },
+  { $unwind: "$content_info" },
+  {
+    $group: {
+      _id: "$content_info.genre",
+      total_watch_time: { $sum: "$duration" }
+    }
+  },
+  { $sort: { total_watch_time: -1 } },
+  { $limit: 3 }
+])
+```
+
+### Average session duration per user
+```js
+db.user_actions.aggregate([
+  { $match: { action: "play" } },
+  {
+    $group: {
+      _id: "$user_id",
+      avg_session: { $avg: "$duration" }
+    }
+  }
+])
+```
+
+---
+
+## 🎓 Teaching Flow
+1. **Insert sample data** → simulate streaming events.  
+2. **Run `$match`** → filter by action type and time window.  
+3. **Run `$group`** → aggregate watch time and unique users.  
+4. **Run `$lookup`** → join with catalog for genre/title insights.  
+5. **Challenge students** → “Find the top 3 shows by unique viewers in the last week.”  
+
